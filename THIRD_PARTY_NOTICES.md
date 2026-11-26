@@ -5,6 +5,12 @@ except where "patched" is noted. Each entry lists its license, the license
 location inside this tree, and the upstream source. License texts shipped
 inside the tree are authoritative; this file is an index.
 
+This repository's own LICENSE (MIT) covers only the backport's original work
+(launcher, shims, patch scripts, documentation). The largest part of the code
+here is Hermes Agent, distributed under its own MIT license: see
+`app\hermes-agent\LICENSE` (Copyright (c) 2025 Nous Research). This project is
+an unofficial backport, not affiliated with or endorsed by Nous Research.
+
 The backport's own compatibility work (import renames, shim DLLs, launcher
 fixes) is described in LIMITATIONS.txt and `patches\`.
 

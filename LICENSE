@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This repository is an unofficial, community-maintained backport. The largest
-part of the code here is Hermes Agent, which is distributed under its own
-license: see app\hermes-agent\LICENSE (MIT, Copyright (c) 2025 Nous Research).
-The third-party runtimes bundled under runtime\ are distributed under their
-upstream licenses — see THIRD_PARTY_NOTICES.md.
