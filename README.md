@@ -6,6 +6,14 @@ x64 hardware, but expect rough edges; report issues with box-side diagnostics
 Based on Hermes Agent v2026.9.24 (upstream v0.21.5, commit f97608f) — see
 VERSION.txt for the exact pinned snapshot.
 
+> ⚠️ **Use at your own risk.** Windows 7 is end-of-life and receives no
+> security updates. This backport runs an AI agent with full tool access on
+> that OS, stores your API keys in `data\.env`, bundles binary-patched
+> runtimes that the upstream projects have not reviewed, and ships an older
+> Chromium fork (Supermium) for browser automation. Run it on hardware or a
+> VM whose compromise you can tolerate, and do not use the bundled browser
+> for daily browsing. The MIT license disclaims all warranties.
+
 > **Unofficial community backport.** This project is not affiliated with,
 > endorsed by, or supported by Nous Research. "Hermes" / "Hermes Agent" are
 > project names of Nous Research; this repo just backports their MIT-licensed
