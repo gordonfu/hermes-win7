@@ -44,10 +44,23 @@ VERSION.txt for the exact pinned snapshot.
 
 ## Requirements
 
-- Windows 7 SP1 x64 (also runs on Windows 8/10/11 — the Win7 fixes are gated
+- **Windows 7 SP1 x64** (also runs on Windows 8/10/11 — the Win7 fixes are gated
   to OS <= 6.1 and are no-ops on newer systems)
-- [KB3063858](https://www.microsoft.com/en-us/download/details.aspx?id=49077)
-  (Universal C Runtime). Do not copy `ucrtbase.dll` from a newer Windows.
+- **KB3063858 — "Update for Universal C Runtime in Windows".** This is a
+  regular Microsoft update for Windows 7, **not** something bundled in this
+  repo: it must already be installed on the machine (or installed once,
+  manually) before Hermes will start. It provides the Universal C Runtime
+  (`api-ms-win-crt-*.dll`), which the bundled Python interpreter and shims
+  import. To get it: run Windows Update if the machine still receives
+  updates, or download the x64 package directly from the
+  [Microsoft Download Center](https://www.microsoft.com/en-us/download/details.aspx?id=49077)
+  and install the `.msu` (double-click, then reboot). Many boxes updated
+  any time after mid-2015 already have it — check
+  *Control Panel → Programs and Features → Installed Updates* for
+  "KB3063858", or simply try `Start-Hermes.bat`: if it starts, you have it;
+  if you see `api-ms-win-crt-*.dll was not found` errors, you don't.
+  **Do not** copy `ucrtbase.dll` from a newer Windows — that does not work;
+  the update is required.
 
 ## Run
 
