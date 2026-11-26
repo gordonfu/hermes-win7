@@ -1,0 +1,33 @@
+Hermes Win7 backport snapshot
+Built: 2026-10-02
+Hermes: v2026.9.24 commit f97608f178d1ffeca59860195ab7da295f7c8e5f
+Python: 3.12.14 embed amd64, adang1345 PythonWin7 / PythonVista v3.12.14
+  sha256: df09efedcd8d47c8335e034a7e499b050ea5977091cbcf44fa2a71bb4325e268
+Node: 20.19.2 win-x64, vladimir-andreevich/node.js-windows-7
+  sha256: bf2ddbd115c3775dc997cef1776f73695bae59b266b6f3bf9b9ebce22a06a132
+Status: Win7 code uses pipes instead of ConPTY. Wheels load via
+        shims\ for WaitOnAddress and GetSystemTimeAsFileTime fallback.
+        Not executed on a real Windows 7 machine. Needs SP1 + KB3063858.
+
+Additional components (2026-10-02):
+  agent-browser 0.26.0 (npm, in runtime
+ode prefix, --ignore-scripts)
+    native exe shimmed (bcryptprimitives / synch / kernwin7 rename)
+  Supermium v144-r5 x64 portable (runtimerowser)
+    Chromium 144 for Win7/8.1, sha256 805232e5cde1bf6971748bc7fb6a2cb09fdfce9ceb91062a1814b228139956ca
+  cua-driver 0.32.0 x64 (runtime\cua-driver)
+    sigstore/Rekor sha256 16aa3666f4ab4faba2fa6261ecb9349d2e9a0c97eca2a0b0960db5a311c2b1e1
+  kernwin7.dll now 192 exported forwards (union of all patched binaries)
+  Launcher exports HERMES_CUA_DRIVER_CMD + AGENT_BROWSER_EXECUTABLE_PATH
+  Verified: browser-use E2E (example.com via Supermium+daemon),
+  computer_use contract ready (cua-driver 0.32.0), doctor toolset green.
+
+Utilities (2026-10-02, clean-room verified on PATH=System32):
+  MinGit 2.46.2 x64 (runtime\git; last Git for Windows supporting Win7)
+    zip sha256 0dca60869825ceb8b6108be69f0c536174fbca45e11300f2c14c34632d8238ed
+    all 87 exes surveyed: zero Win8+ imports (no shims needed)
+  ripgrep 15.2.0 (runtime\rg; shims beside rg.exe: bcryptprimitives,
+    api-ms-win-core-synch-l1-2-0; no kernel32 rename needed)
+  Launchers prepend git\cmd + git\mingw64\bin + git\usr\bin
+  doctor clean-room: git, rg, Node.js, agent-browser, browser, browser-cdp,
+    computer_use all pass

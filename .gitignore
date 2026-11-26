@@ -1,0 +1,19 @@
+# runtime state created on first run — holds YOUR keys/sessions/skills
+data/
+
+# caches and build artifacts
+__pycache__/
+*.pyc
+app/hermes-agent/hermes_agent.egg-info/
+
+# transient box diagnostics / logs
+error.txt
+TUNNEL.txt
+DLL-FIX-REPORT.txt
+console-fix-report.txt
+cua_report.txt
+rg_report.txt
+*.log
+
+# scratch
+.cache/

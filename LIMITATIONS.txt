@@ -1,0 +1,382 @@
+Hermes Win7 backport — code fallbacks plus two small compatibility DLLs
+========================================================================
+
+What changed in Hermes (this folder only, not Win11)
+----------------------------------------------------
+Windows 7 has no ConPTY, so the agent no longer tries to load pywinpty
+there. Dashboard and background terminal sessions use anonymous pipes
+instead. That runs the command and captures stdout. It is not a TTY:
+resize is ignored, and a program that insists on a console will not
+get one. On Windows 10/11 this folder still uses ConPTY.
+
+The prompt now says Windows 7, not Windows 10, when the host is 6.1.
+
+What the wheels still needed
+----------------------------
+pydantic-core, cryptography, jiter, watchfiles, anydoc, nemo_relay are
+Rust wheels. Hermes cannot replace them with a different Python API and
+still be Hermes. They hard-import Windows 8 functions. The stand-ins are
+in shims\:
+
+  api-ms-win-core-synch-l1-2-0.dll
+    WaitOnAddress built from a critical section and events (Windows 7
+    primitives). Wake does not block if nobody is waiting.
+  kernwin7.dll
+    GetSystemTimePreciseAsFileTime calls GetSystemTimeAsFileTime.
+    All 110 other kernel32 imports of the three patched wheels are
+    forwarded to the real KERNEL32. The file is not named kernel32.dll.
+    Source: shims\kernwin7.c + shims\kernwin7.def.
+  bcryptprimitives.dll
+    ProcessPrng calls RtlGenRandom (advapi32 SystemFunction036), the
+    pre-Windows 8 CSPRNG. All seven Rust wheels import only ProcessPrng
+    from this DLL (verified in each import table).
+    Source: shims\bcprng.c.
+    UPDATE 2026-10-08: the wheels' import strings were renamed to
+    bcprngshim_w7x64.dll (see the PYDANTIC-CORE DLL FIX note below) -
+    the plain-name shim placement described in the old notes lost to
+    System32's already-loaded bcryptprimitives.dll on real Win7.
+
+The three wheels that needed the clock function had their kernel32
+import descriptors renamed to kernwin7.dll (same byte length). The
+bcryptprimitives shim is NOT renamed-in: it only sits in directories the
+loader searches after the OS directories, so on Windows 8/10/11 the real
+bcryptprimitives.dll still wins and the shim never runs. Verified here:
+all seven wheels import, Start-Hermes.bat --version prints v0.21.5,
+and the deployed copies hash-match shims\.
+
+Computer use on Windows 7
+-------------------------
+Hermes' computer_use tool drives cua-driver (trycua/cua). The official
+driver only ships Windows 10+ binaries. What this folder does:
+
+  runtime\cua-driver\
+    cua-driver 0.32.0 x64, straight from the official release
+    (cua-driver-rs-v0.32.0). Download verified against the release's
+    sigstore/Rekor SHA-256 before extraction.
+
+The driver hard-imports the same Windows 8 APIs as the Rust wheels, plus
+two WinRT API sets. Stand-ins added:
+
+  api-ms-win-core-winrt-error-l1-1-0.dll   RoOriginateErrorW (no-op, FALSE)
+  api-ms-win-core-winrt-l1-1-0.dll          RoGetActivationFactory
+                                           (REGDB_E_CLASSNOTREGISTERED)
+  kernwin7.dll now also really implements the three ProcThreadAttribute
+  functions (fixed-size caller-allocated attribute list; no ConPTY
+  attribute can exist on Win7, cua-driver degrades to spawning without
+  it, same as Hermes' pipe fallback).
+
+cua-driver.exe, cua-driver-uia.exe and cua_driver_sdk.dll had their
+KERNEL32 import descriptors renamed to kernwin7.dll (same byte length),
+so GetSystemTimePreciseAsFileTime and the ProcThreadAttribute functions
+resolve through the shim; all other ~175 kernel32 imports forward to the
+real KERNEL32.
+
+Start-Hermes.bat sets HERMES_CUA_DRIVER_CMD to the folder-relative exe,
+which Hermes treats as authoritative. Verified on this host:
+  cua-driver.exe --version -> cua-driver 0.32.0
+  hermes doctor -> "computer_use" tool check passes
+  cua_driver_runtime_contract_status() -> ready, 0.32.0
+
+Note the driver's UIA capture (cua-driver-uia.exe) talks to
+uiautomationcore.dll, which Windows 7 has — but the driver's own
+accessibility tree surface on 6.1 was never exercised here. Screen
+capture and clicks use GDI/SendInput paths that exist on Win7.
+What cannot work on Win7: the cursor-overlay renderer is a
+D3D11/ConPTY-era feature and may fail; cua-driver falls back to no
+overlay, which is also what computer_use.no_overlay does on request.
+
+Browser use on Windows 7
+------------------------
+The browser_use tool drives Chromium through agent-browser — a native
+CLI (npm package agent-browser@0.26.0) that talks CDP to the browser
+and IPCs to its own daemon via named pipes (NtCreateNamedPipeFile —
+works on Win7; AF_UNIX would not).
+
+  runtime\node\node_modules\agent-browser\
+    The npm package, installed INSIDE the portable node prefix with
+    --ignore-scripts (postinstall skipped deliberately: it would fetch a
+    Playwright Chromium that requires Win10). Its native exe had the
+    same three Win8+ imports as everything else; the standard shims sit
+    beside it and its KERNEL32 descriptor was renamed to kernwin7.dll
+    (kernwin7.dll is now 192 exports — the union of every binary in
+    this tree).
+  runtime\browser\Supermium\
+    Supermium v144-r5 x64 (win32ss/Supermium) — the maintained
+    Chromium-144 fork that still runs on Win7/8.1. Official release,
+    nonsetup portable flavor, sha256 recorded in .cache\supermium.sha256.
+    Ships its own Win7 shims (p_*.dll forwarders, ucrtbase, DWrite
+    backport), so it needs nothing from us.
+
+Start-Hermes.bat sets AGENT_BROWSER_EXECUTABLE_PATH to the portable
+Supermium — the override both Hermes and agent-browser honor.
+
+Verified end-to-end ON THIS HOST (see .cache\ab_daemon_test.py — spawn
+pattern copies Hermes's own: stdout/stderr to files in the socket dir,
+never pipes, because the forked daemon inherits handles and pipes never
+EOF):
+  open https://example.com  -> "Example Domain" in 1s
+  get title / find / eval / screenshot -> all pass; screenshot is a
+  real rendered page (checked visually)
+  hermes doctor via launcher -> "agent-browser", "browser",
+  "browser-use" all pass
+
+Notes and limits:
+  - Supermium's user-agent reports "Windows NT 10.0" (its UAO override
+    file is flagged invalid in its logs). Sites see a modern UA; some
+    sites may then serve JS that needs newer APIs than Win7 has.
+  - The doctor's optional "browser-cdp" line stays a warning: direct
+    CDP attach needs a system Chrome on PATH, which a Win7 box may not
+    have. The browser tool itself does not need it — it launches
+    Supermium.
+  - agent-browser's `install` verb (Playwright Chromium download) must
+    NEVER be run in this tree: it would fetch a Win10-only browser.
+
+Known limitation on the dashboard: the /chat tab spawns hermes --tui
+behind the pipe bridge. Commands run and output is captured, but there
+is no console host on Windows 7, so a full-screen TUI may render
+degraded in that tab. The interactive CLI in the console window uses
+the real console and is unaffected.
+
+Checked on this PC, not on a Windows 7 PC
+------------------------------------------
+This machine is Windows 11. The pipe fallback printed WIN7PIPE.
+Windows Defender found no threats in shims\.
+A real Windows 7 boot was not available, so the loader path on 6.1
+is not executed here.
+
+2026-10-08 CONSOLE FIX (from the first real-Win7 USB test):
+  Symptom: banner crash, "PermissionError: [WinError 31] A device attached
+  to the system is not functioning", exit code 120.
+  Cause: Windows 7 conhost + console code page 65001 fails every
+  non-ASCII console write (ERROR_GEN_FAILURE) - even through
+  WriteConsoleW. Hermes' stdio.py flipped the console to 65001 at
+  every startup; rich's legacy Windows renderer (used because Win7
+  has no VT) then died on the banner's first box-drawing glyph.
+  Fix (three layers, Win10/11 behavior unchanged):
+    hermes-portable.py  restores the OEM console page at startup
+                        on Windows 6.x if the console sits at 65001
+    hermes_cli\stdio.py no longer arms 65001 on 6.0/6.1 (restores
+                        OEM instead); gateway also covered
+    rich + prompt_toolkit (runtime\python\...\site-packages) degrade
+                        non-ASCII to ASCII instead of crashing if a
+                        65001 console is re-armed mid-session
+  Diagnostic: Win7-Console-Check.bat on the Win7 PC writes
+  console-fix-report.txt beside error.log.
+  Do NOT set 65001 (chcp/registry) on the Win7 console: any
+  non-ASCII write from any program then fails there, Hermes included.
+
+2026-10-08 PYDANTIC-CORE DLL FIX (from the second real-Win7 USB test):
+  Symptom: after the banner and TUI came up fine, sending a message
+  failed with "DLL load failed while importing _pydantic_core: The
+  specified procedure could not be found" (WinError 127); model
+  connection could not initialize.
+  Cause: the Rust wheels import bcryptprimitives.dll!ProcessPrng.
+  bcryptprimitives.dll is ALSO a real System32 DLL on Windows 7
+  (CNG provider, no ProcessPrng - that export is Windows 8+). The
+  loader binds an already-loaded module by NAME before searching
+  any directory, so the System32 copy (loaded early by the TLS
+  stack) always won over the shim beside the pyd. On Windows 8+
+  System32's copy HAS ProcessPrng, which masked the defect on the
+  Win11 dev host - the shim was never exercised there.
+  Fix (same technique as the existing kernel32->kernwin7 rename):
+  the import string in every consumer binary was rewritten
+  bcryptprimitives.dll -> bcprngshim_w7x64.dll (same byte length),
+  and the shim deployed under that unique name beside every
+  consumer. Name collision with System32 is now impossible.
+  Consumers: pydantic_core, cryptography(_rust), jiter, watchfiles,
+  anydoc, nemo_relay, winpty pyds; rg.exe; cua-driver.exe,
+  cua-driver-uia.exe, cua_driver_sdk.dll; agent-browser exe.
+  EXCLUDED: Supermium (chrome.dll imports bcryptprimitives.dll but
+  resolves it via its own bundled p_*.dll shim set - untouched).
+  Verified on this host: all 7 wheels import, OpenAI client init
+  (the exact failing call) succeeds, and the RNG provider now
+  binds E:\...\pydantic_core\bcprngshim_w7x64.dll (the shim), not
+  System32. Also verified: rg.exe --version, cua-driver --version,
+  node, and Start-Hermes.bat --version all work.
+  Patch script: .cache
+ename_bcprng_imports.py (idempotent).
+  NOTE: an in-process bcryptprimitives.dll (from schannel/TLS) is
+  expected and harmless; only the WHEELS' imports were renamed.
+
+  STATUS AFTER 3rd BOX TEST (2026-10-08 18:35, v2 report):
+  CONFIRMED on the box:
+    - section 1: the tree on the stick IS patched (renamed import
+      present, no old name, shims deployed in all dirs)
+    - ALL SIX Rust wheels fail 127 at import; the v1-era
+      "cryptography OK" was VACUOUS (plain `import cryptography`
+      never loads _rust.pyd - confirmed on dev host)
+    - cua-driver.exe 0xC0000139 STATUS_ENTRYPOINT_NOT_FOUND:
+      imports CoIncrementMTAUsage (ole32, Win8+), plus
+      CreateSyntheticPointerDevice etc. - multiple Win8+ APIs;
+      computer_use on 6.1 stays a known separate limitation
+    - winpty.pyd hard-imports the ConPTY trio (Win10-only):
+      expected failure; Hermes uses its pipe fallback
+    - rg.exe 0xC0000005 AV - separate issue, parked
+    - agent-browser exe + kernwin7 + bcprngshim shims LOAD AND
+      RUN on the box (section 5 v1: "node ok", and the shims are
+      in its dep closure) -> THE SHIMS THEMSELVES ARE EXONERATED
+    - LoadLibraryExW with LOAD_LIBRARY_SEARCH_* flags fails for
+      EVERYTHING on the box (even ntdll) -> the 6.1 loader there
+      lacks the KB2533623 update -> CPython's pyd loads fall back
+      to LOAD_WITH_ALTERED_SEARCH_PATH, which searches the PYD'S
+      OWN DIRECTORY for dependencies
+  dll-diag.py v3 shipped: probes loader capabilities (AddDllDirectory),
+  three load routes per wheel, per-name GetProcAddress against every
+  dependency with the physical binding path, explicit _rust import,
+  module snapshot, cua-driver dep walk. Its SUMMARY names the exact
+  missing export(s) on the box.
+
+2026-10-08 SYNCH-SHIM RENAME (THE ACTUAL FIX, from the v3 box report):
+  The v3 oracle NAMED the root cause of every wheel failure:
+  every failing consumer's import of api-ms-win-core-synch-l1-2-0.dll
+  bound to C:\Windows\system32\api-ms-win-core-synch-l1-2-0.DLL - a
+  stub FILE that exists in that box's System32 and forwards to
+  KERNELBASE, which on Win7 lacks WaitOnAddress/WakeByAddress*.
+  The module snapshot showed that stub ALREADY LOADED in the Python
+  process at startup (the box runs Avast; its snxhk.dll injection
+  loads it before Python finishes initializing), so the loader
+  reused it BY NAME and never searched the pyd's directory. Same
+  class as the bcryptprimitives collision: preloaded System32
+  module wins over our same-named shim.
+  Fix (byte-length-matched rename, 3rd application of the technique):
+  api-ms-win-core-synch-l1-2-0.dll -> w7-waitonaddress-shim-l1-2-0.dll
+  in 41 binaries per tree (7 wheel pyds, 19 pip console-script exes,
+  rg.exe, agent-browser exe, 4 cua-driver binaries) with the
+  WaitOnAddress shim deployed under the new name in 13 dirs.
+  Leftover also fixed: cua-cursor-theme.exe still imported
+  bcryptprimitives.dll (missed in the earlier pass) - renamed to
+  bcprngshim_w7x64.dll.
+  Patch script: .cache
+ename_synch_imports.py (idempotent).
+  Verified on dev host: all wheels import; the loader binds
+  ...pydantic_core\w7-waitonaddress-shim-l1-2-0.dll (our shim) with
+  WaitOnAddress present; OpenAI client init (the box's failing
+  call) succeeds; rg.exe and Start-Hermes.bat --version work.
+  NOTE: the deployed shim's INTERNAL module name (export-dir name,
+  from the .def LIBRARY directive) still reads the old name - the
+  loader matches by FILENAME only; cosmetic, not rewritten.
+  cua-driver.exe and winpty.pyd remain expected failures on 6.1
+  (Win8+/Win10-only APIs: CoIncrementMTAUsage, CreateSyntheticPointer-
+  Device, ConPTY trio etc.) - unrelated to the model connection.
+  rg.exe's 0xC0000005 on the box remains parked (works here; may be
+  Avast-hook-related on the box).
+
+2026-10-14 BANNER ASCII FALLBACK (logo/hero glyphs no Win7 font has):
+  The launcher font fix solved box-drawing (U+2500, in Big5 fonts),
+  but the banner art uses ranges NO Windows 7 console font covers:
+    HERMES_AGENT_LOGO - Block Elements (U+2588) + box corners
+    HERMES_CADUCEUS   - Braille patterns (U+2800), Win8-era glyphs
+  Both rendered as blanks/substitutes on the box even with the
+  TrueType font forced.
+  Fix (hermes_cli\banner.py): added HERMES_AGENT_LOGO_ASCII
+  (pyfiglet 'standard' 71 cols - fits an 80-col console) and
+  HERMES_CADUCEUS_ASCII (pure-ASCII stylized caduceus), plus
+  _console_covers_banner_glyphs() - a one-time probe: Windows <= 6.1
+  WITH a real console -> ASCII art; everything else (Win8+, pipes,
+  files, non-Windows) keeps the Unicode art. _banner_logo() /
+  _banner_hero() select between them; both consumers in
+  build_welcome_banner now call the selectors (skin overrides still
+  win). Original Unicode art byte-preserved.
+  Verified in a real console with Windows 6.1 simulated: probe
+  flips to ASCII; full banner renders through BOTH rich paths
+  (standard and legacy_windows=True) with the ASCII logo present
+  and ZERO Block/Braille glyphs in the output.
+  NOTE: the box's 2.00-cells/glyph console report predates the
+  font fix engagement (Win7-Console-Check.bat bypasses the
+  launcher) - not a fix failure.
+
+2026-10-09 COMPUTER-USE FIX (cua-driver Win8+/Win10+ imports):
+  The v3 report showed cua-driver.exe dying at start with
+  0xC0000139 ENTRYPOINT_NOT_FOUND. Its remaining hard imports:
+    ole32!CoIncrementMTAUsage (Win8)
+    user32!Create/Destroy/InjectSyntheticPointer* (Win10 1809),
+      GetDpiForSystem/GetDpiForWindow (Win10 1607),
+      UpdateLayeredWindowIndirect (Win8)
+    d3d11!CreateDirect3D11DeviceFromDXGIDevice (Win8)
+    userenv!Create/DeleteAppContainerProfile (Win8)
+  Fix: four new forwarder shims (shims\ole32w7.c, u32w7x.c,
+  d3d11w7x.c, usrenvw7x.c + .def files; built with WinLibs GCC
+  16.2 MinGW-w64, -shared -static):
+    ole7x.dll   (9 chars, same as ole32.dll)
+    u32w7x.dll  (10 = user32.dll)
+    d3d7x.dll   (9 = d3d11.dll)
+    usrenv7.dll (11 = userenv.dll)
+  Every stub first tries the real export at runtime (GetProcAddress
+  on the genuine DLL), so the shims behave identically on Win10/11;
+  on Win7 they degrade: synthetic pointer -> NULL/FALSE (driver falls
+  back to SendInput), DPI -> 96, UpdateLayeredWindowIndirect -> FALSE
+  (no cursor overlay - by-design degradation), AppContainer ->
+  E_NOTIMPL (unsandboxed launch), CoIncrementMTAUsage ->
+  CoInitializeEx(MTA), D3D11 wrap -> real D3D11CreateDevice device.
+  Import renames applied ONLY to runtime\cua-driver\
+  {cua-driver.exe, cua-driver-uia.exe, cua_driver_sdk.dll} - the only
+  binaries importing the missing exports. (An earlier over-broad pass
+  also renamed 58 other tree binaries incl. _ctypes/pywin32/node/git;
+  REVERTED - ole32/user32 consumers tree-wide import dozens of
+  different exports our shims don't forward. Script:
+  .cache\rename_cuasys_imports.py + .cache\revert_broad_cuasys.py.)
+  Also fixed a leftover: cua_driver_node_runtime.node still imported
+  the OLD synch + bcryptprimitives names - renamed to the deployed
+  w7-waitonaddress-shim / bcprngshim names (full export sets, safe).
+  Shims deployed in runtime\cua-driver\ and runtime\python\ only.
+  VERIFIED on dev host: cua-driver --version OK; cua-driver doctor
+  ALL GREEN (daemon serves on its named pipe, UI Automation
+  CoCreateInstance SUCCEEDS through ole7x, EnumWindows works through
+  u32w7x, interactive desktop attaches); hermes doctor computer_use
+  PASS; full backend session spawns and answers RPC (its only refusal
+  was the driver's own first-run authorization dialog being the
+  focused window - a one-time GUI click, expected on any OS).
+  mcp==2.0.0 + httpx2==2.7.0 installed into the portable python
+  (computer_use lazy deps; the embedded runtime has no pip, installed
+  via: uv pip install --python runtime\python\python.exe).
+
+2026-10-08 UI GEOMETRY FIX (from the 4th box test - chat works, layout broken):
+  Symptom on the box: chat round-trip fully works, but the TUI layout
+  is scrambled - the status bar re-appends as a new block of rows on
+  every repaint, rule lines split in two (41+41 cells), rich panel
+  frames do not close, everything drifts.
+  Root cause: the box console renders box-drawing glyphs (U+2500..
+  U+257F) DOUBLE-CELL (Win7 raster/'Terminal' font on a DBCP system,
+  CP950). Every width computation in the stack (prompt_toolkit
+  layout, rich panels, shutil) counts them as ONE cell, so every
+  drawn row overflows the real console width, wraps, and the
+  renderer's cursor math desynchronizes. Proof from the transcript:
+  every mis-split row's first part + its box-char count equals the
+  console width (58+23=81, 41+41=82, 74+6=80). Win8+ conhost is not
+  affected (single-cell even at CP950 - verified with a live
+  write-and-measure probe).
+  Fix (in hermes-portable.py, engaged only on Windows <= 6.1 with a
+  real console):
+    1. _force_truetype_console_font: live-measures the cell width of
+       U+2500 by writing glyphs and reading the cursor advance; if
+       double-cell, switches the console font to the first
+       single-cell TrueType candidate (MingLiU/NSimSun on CJK code
+       pages, else Consolas/Lucida Console) and re-verifies live.
+    2. _normalize_console_geometry: shrinks a wider-than-window
+       screen buffer to the window width (kills horizontal-scroll
+       width disagreements between pt/rich/shutil).
+    Both are best-effort, exception-guarded, no-op on Win8+.
+  console-diag.py v2 (Win7-Console-Check.bat): reports geometry,
+  font name, LIVE cells-per-glyph for box/middot/ascii, and
+  shutil/os widths - the acceptance test for this fix on the box
+  (expect 1.00 cells/char after the launcher fix).
+
+The Windows 7 PC still needs:
+  Windows 7 SP1 x64
+  KB3063858 (Universal C Runtime)
+Python and these shims both import api-ms-win-crt-*.dll, which that
+update provides. Do not copy ucrtbase.dll from Windows 10/11.
+
+Use Win11\ on Windows 10 and 11. Use this folder only on Windows 7.
+
+Matrix gateway on Windows 7 (optional)
+--------------------------------------
+Upstream Hermes hard-blocks platform.matrix on Windows as WSL-only. This tree
+carries a patch in tools\lazy_deps.py allowing platform.matrix when E2EE is
+off (python-olm has no Windows wheel, so rooms are plaintext by design).
+mautrix 0.21.1, aiohttp 3.14.3 and their async-DB dependencies are installed
+into runtime\python (uv, --link-mode=copy); use the tree's exact pins -
+LAZY_DEPS checks exact versions and logs "required packages not installed"
+on mismatch. Point MATRIX_HOMESERVER / MATRIX_USER_ID / MATRIX_ACCESS_TOKEN
+in data\.env at your own homeserver. Verified end-to-end on the dev host:
+gateway connected, joined a room, and answered a live ping.

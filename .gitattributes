@@ -1,0 +1,14 @@
+# Large binaries from the pinned runtimes — Git LFS keeps them under the
+# 100 MiB GitHub push limit. Adjust the patterns if you add more runtimes.
+runtime/browser/Supermium/** filter=lfs diff=lfs merge=lfs -text
+runtime/node/node.exe filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+*.7z filter=lfs diff=lfs merge=lfs -text
+# keep text/windows line endings sane
+*.bat text eol=crlf
+*.txt text eol=crlf
+*.py text
+*.md text
+*.dll binary
+*.exe binary
+*.pyd binary

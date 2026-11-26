@@ -1,0 +1,4 @@
+LIBRARY usrenv7
+EXPORTS
+    CreateAppContainerProfile=CreateAppContainerProfile_7
+    DeleteAppContainerProfile=DeleteAppContainerProfile_7

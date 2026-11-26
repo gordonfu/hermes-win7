@@ -1,0 +1,4 @@
+LIBRARY d3d7x
+EXPORTS
+    CreateDirect3D11DeviceFromDXGIDevice=CreateDirect3D11DeviceFromDXGIDevice_7
+    D3D11CreateDevice=d3d11.D3D11CreateDevice

@@ -1,0 +1,7 @@
+LIBRARY ole7x
+EXPORTS
+    CoCreateInstance=OLE32.CoCreateInstance
+    CoIncrementMTAUsage=CoIncrementMTAUsage_7
+    CoInitializeEx=OLE32.CoInitializeEx
+    CoTaskMemFree=OLE32.CoTaskMemFree
+    CoUninitialize=OLE32.CoUninitialize
