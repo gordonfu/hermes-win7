@@ -1,5 +1,28 @@
 # Hermes Agent — Windows 7 portable backport
 
+**Got an old PC that can't leave Windows 7?** A lab bench whose instrument
+software only runs on it. A test rig, a CNC controller, a point-of-sale
+machine, the family laptop, a box the vendor locked to a 2009 driver.
+Windows 7 machines are stuck in the past — but they don't have to sit
+there doing nothing. **This project puts a modern AI agent on them.**
+
+Hermes Agent is a full-featured, open-source AI agent — chat, terminal,
+file work, web browsing, even computer use (it can drive the PC's own
+windows and keyboard). Upstream, it targets modern Windows, macOS and
+Linux. This backport makes it run on stock **Windows 7 SP1 x64**, packaged
+as one portable folder: unzip, double-click `Start-Hermes.bat`, and you're
+talking to an agent. No installer, no admin rights, no Python or Node
+setup, and nothing is written outside the folder — delete the folder and
+the machine is exactly as it was.
+
+So if you want to try AI on the hardware you already have — without buying
+a new PC, installing Linux, or touching the one machine your instrument,
+POS, or legacy application depends on — this is for you. It also runs on
+Windows 8/10/11 as a zero-install demo (the Win7 fixes are no-ops there).
+And if you port modern software to legacy Windows yourself, every
+compatibility battle here — console crashes, DLL name collisions, missing
+Win8+ APIs — is documented step by step in `LIMITATIONS.txt`.
+
 **Current release: v0.1.0-beta.1** — beta quality: verified on real Win7 SP1
 x64 hardware, but expect rough edges; report issues with box-side diagnostics
 (Win7-Console-Check / Win7-DLL-Check output). Not ready for production use.
@@ -18,11 +41,6 @@ VERSION.txt for the exact pinned snapshot.
 > endorsed by, or supported by Nous Research. "Hermes" / "Hermes Agent" are
 > project names of Nous Research; this repo just backports their MIT-licensed
 > agent (https://github.com/NousResearch/hermes-agent) to Windows 7.
-
-A fully portable, self-contained build of [Hermes Agent](https://github.com/NousResearch/hermes-agent)
-(v2026.9.24, commit f97608f) that runs on **Windows 7 SP1 x64** — console, TUI,
-tools, browser and computer-use included — with no installer and no writes
-outside this folder.
 
 ## Requirements
 
