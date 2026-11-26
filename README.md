@@ -1,5 +1,11 @@
 # Hermes Agent — Windows 7 portable backport
 
+**Current release: v0.1.0-beta.1** — beta quality: verified on real Win7 SP1
+x64 hardware, but expect rough edges; report issues with box-side diagnostics
+(Win7-Console-Check / Win7-DLL-Check output). Not ready for production use.
+Based on Hermes Agent v2026.9.24 (upstream v0.21.5, commit f97608f) — see
+VERSION.txt for the exact pinned snapshot.
+
 > **Unofficial community backport.** This project is not affiliated with,
 > endorsed by, or supported by Nous Research. "Hermes" / "Hermes Agent" are
 > project names of Nous Research; this repo just backports their MIT-licensed
