@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes Agent on Windows 7 — portable backport</title>
+<meta name="description" content="Run the open-source Hermes AI agent on stock Windows 7 SP1 x64. One portable folder, no installer, no admin rights. Unofficial community backport.">
+<!-- GSC-VERIFICATION-TAG: insert the Google Search Console meta tag on the next line when you have the token -->
+<meta property="og:title" content="Hermes Agent on Windows 7 — portable backport">
+<meta property="og:description" content="A modern AI agent for the PC that can't leave Windows 7. One portable folder: unzip, double-click, done.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gordonfu.github.io/hermes-win7/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23117ab8'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='30' font-weight='700' fill='white' text-anchor='middle'%3EH7%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1a2332; --muted:#5a6472; --accent:#117ab8; --accent-dark:#0c5e8f;
+    --card:#f2f6fa; --border:#d8e0e8; --warn-bg:#fff4e5; --warn-border:#e8a13d; --note-bg:#eef3f7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10161e; --fg:#dfe6ee; --muted:#93a0b0; --accent:#4db1ea; --accent-dark:#2e93c9;
+      --card:#182029; --border:#2a3542; --warn-bg:#2b2317; --warn-border:#a67a2e; --note-bg:#1a232e;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:820px;margin:0 auto;padding:0 20px}
+  a{color:var(--accent)}
+  header{border-bottom:1px solid var(--border);padding:18px 0}
+  header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;
+    background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:15px}
+  .brand{font-weight:650;text-decoration:none;color:var(--fg)}
+  .badge{font-size:12px;border:1px solid var(--border);border-radius:99px;padding:2px 10px;color:var(--muted)}
+  .spacer{flex:1}
+  .gh{font-size:14px}
+  main{padding:44px 0 20px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 18px}
+  .lede{font-size:18px;color:var(--muted);margin:0 0 26px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
+  .btn{display:inline-block;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-ghost{border:1px solid var(--border);color:var(--fg)}
+  .btn-ghost:hover{border-color:var(--accent)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:34px 0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+  h2{font-size:21px;margin:38px 0 12px}
+  ol,ul{padding-left:22px}
+  li{margin:6px 0}
+  code{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:14px;
+    font-family:Consolas,Menlo,monospace}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:10px;padding:16px 18px;margin:30px 0}
+  .warn strong{color:inherit}
+  .note{background:var(--note-bg);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:18px 0;
+    font-size:14.5px;color:var(--muted)}
+  .check{list-style:none;padding-left:0}
+  .check li{padding-left:26px;position:relative}
+  .check li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
+  footer{border-top:1px solid var(--border);margin-top:44px;padding:22px 0 40px;font-size:14px;color:var(--muted)}
+  footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="https://github.com/gordonfu/hermes-win7" aria-hidden="true">H7</a>
+    <a class="brand" href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>
+    <span class="badge">v0.1.0-beta.1</span>
+    <span class="spacer"></span>
+    <a class="gh" href="https://github.com/gordonfu/hermes-win7">GitHub ↗</a>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h1>Got an old PC that can't leave Windows&nbsp;7?</h1>
+    <p class="lede">A lab bench whose instrument software only runs on it. A test rig, a CNC
+    controller, a point-of-sale machine, the family laptop, a box the vendor locked to a 2009
+    driver. Windows&nbsp;7 machines are stuck in the past — but they don't have to sit there
+    doing nothing. <strong>This project puts a modern AI agent on them.</strong></p>
+
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">Download v0.1.0-beta.1</a>
+      <a class="btn btn-ghost" href="https://github.com/gordonfu/hermes-win7">View source on GitHub</a>
+    </div>
+
+    <div class="cards">
+      <div class="card"><h3>Stock Windows 7 SP1 x64</h3>
+        <p>No Linux, no new PC, no touching the install. Just one Microsoft update (KB3063858)
+        if the box doesn't already have it. Also runs on Win8/10/11.</p></div>
+      <div class="card"><h3>Fully portable</h3>
+        <p>One folder with everything inside: Python, Node, Git, a Chromium-based browser,
+        computer-use driver. Delete the folder and the machine is exactly as it was.</p></div>
+      <div class="card"><h3>Full agent capabilities</h3>
+        <p>Chat, terminal, file work, web browsing, and computer use — the agent can drive the
+        PC's own windows and keyboard. Works with any LLM provider.</p></div>
+    </div>
+
+    <h2>Quick start</h2>
+    <ol>
+      <li>Download the <a href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">release</a>
+      and unzip it anywhere on the Windows&nbsp;7 machine.</li>
+      <li>If starting fails with <code>api-ms-win-crt-*.dll</code> errors, install
+      <a href="https://www.microsoft.com/en-us/download/details.aspx?id=49077">KB3063858</a>
+      (a regular Windows update) and reboot.</li>
+      <li>Double-click <code>Start-Hermes.bat</code>, then <code>Hermes-Setup.bat</code> to pick
+      a model provider and paste an API key.</li>
+      <li>Talk to your agent. Run <code>Hermes-Doctor.bat</code> if anything misbehaves.</li>
+    </ol>
+
+    <h2>Verified on real hardware</h2>
+    <ul class="check">
+      <li>Chat and model round-trip on a real Win7 SP1 x64 box</li>
+      <li>Terminal (bash), file operations, and code search</li>
+      <li>Browser automation via Supermium (Chromium fork for legacy Windows)</li>
+      <li>Computer use via cua-driver — full doctor check, all green</li>
+    </ul>
+
+    <div class="warn">
+      <strong>⚠️ Use at your own risk.</strong> Windows&nbsp;7 is end-of-life and receives no
+      security updates. This backport runs an AI agent with full tool access on that OS, stores
+      your API keys in the tree, bundles binary-patched runtimes the upstream projects have not
+      reviewed, and ships an older Chromium fork for browser automation. Run it on hardware or a
+      VM whose compromise you can tolerate, and don't use the bundled browser for daily browsing.
+      The MIT license disclaims all warranties.
+    </div>
+
+    <div class="note">
+      Unofficial community backport — not affiliated with, endorsed by, or supported by
+      Nous&nbsp;Research. Based on the MIT-licensed
+      <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a>
+      (v2026.9.24, upstream v0.21.5). Every compatibility fix is documented in
+      <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">LIMITATIONS.txt</a>.
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/gordonfu/hermes-win7">Repository</a>
+    <a href="https://github.com/gordonfu/hermes-win7/releases">Releases</a>
+    <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">Engineering log</a>
+    <a href="https://github.com/gordonfu/hermes-win7/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+    <a href="https://github.com/gordonfu/hermes-win7/blob/main/LICENSE">MIT License</a>
+  </div>
+</footer>
+</body>
+</html>
