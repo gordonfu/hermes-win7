@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hermes-win7 — running Hermes Agent on Windows 7</title>
-<meta name="description" content="A personal side project: a portable backport of Hermes Agent (NousResearch, MIT) that runs on stock Windows 7 SP1 x64. Notes on what broke and how it was fixed.">
+<meta name="description" content="A side project: a portable build of Hermes Agent (NousResearch, MIT) that runs on stock Windows 7 SP1 x64, with notes on what needed fixing.">
 <link rel="canonical" href="https://gordonfu.github.io/hermes-win7/">
 <meta name="google-site-verification" content="nLaiaguntXvozOnHeDGTLdUjYBDJ8Ro28OQDe5XXvN4" />
 <meta property="og:title" content="hermes-win7 — running Hermes Agent on Windows 7">
@@ -61,18 +61,16 @@
 </header>
 
 <main>
-<p>I have a few machines that can't leave Windows&nbsp;7 — lab equipment whose vendor
-software only runs there, and a couple of old laptops that still work fine for what
-they do. At some point I wondered whether a modern AI agent would run on them, and
-the honest answer turned out to be "yes, but not without a fight." This page is about
-that fight. The result is <a href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>,
+<p>I have a few machines that can't move off Windows&nbsp;7 — lab equipment whose
+vendor software only runs there, and a couple of old laptops that still do what I
+need them to. I wanted to see whether a current AI agent would run on them. It
+does, with some work. The result is <a href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>,
 a portable build of <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a>
 (MIT, by Nous Research) that runs on stock Win7 SP1 x64 from a single folder.</p>
 
-<p>I'm not selling anything. This is a spare-time project, shared in case someone
-else has a similar machine and wants to try it, or is porting something else to
-legacy Windows and wants notes. It's beta, it's unofficial, and Nous Research has
-nothing to do with it.</p>
+<p>I'm putting it out there in case someone else has a similar machine, or is porting
+something else to legacy Windows and finds the notes useful. It's a spare-time
+project, it's beta, and it has no connection to Nous Research.</p>
 
 <h2>What it is</h2>
 <p>Hermes Agent is an open-source agent that can chat, run shell commands, edit
@@ -83,12 +81,12 @@ a Chromium fork, a computer-use driver) into one folder and patching the places
 where the modern code assumes a newer OS.</p>
 <p>Nothing is installed. No registry changes, no admin rights, nothing written
 outside the folder. You unzip it, run <code>Start-Hermes.bat</code>, and that's it.
-Delete the folder and the machine is exactly as it was. The model itself runs
-wherever you point it — a cloud provider or a local server on your network — so
-the old machine only has to run the agent harness, not the LLM.</p>
+Delete the folder and the machine is as it was. The model itself runs wherever
+you point it — a cloud provider or a local server on your network — so the old
+machine only has to run the agent, not the LLM.</p>
 
 <h2>Getting started</h2>
-<p>Grab the <a href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">beta
+<p>Get the <a href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">beta
 release</a>, unzip it somewhere on the Win7 box, and run:</p>
 <pre><code>Start-Hermes.bat      interactive agent
 Hermes-Setup.bat      pick a provider and paste an API key
@@ -98,11 +96,11 @@ a Microsoft update that provides the Universal C Runtime. Most machines updated 
 mid-2015 already have it; if <code>Start-Hermes.bat</code> starts, you have it. If you
 see <code>api-ms-win-crt-*.dll</code> errors, you don't.</p>
 
-<h2>What broke, and the fixes</h2>
-<p>This is the part that might be useful to someone porting other software. Each of
-these is documented with more detail in the repo's
+<h2>What needed fixing</h2>
+<p>These were the problems, in case they're useful to anyone porting other software.
+Each one is written up in more detail in the repo's
 <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">LIMITATIONS.txt</a>,
-including how each fix was verified.</p>
+including how each fix was checked.</p>
 <ul>
   <li><strong>The console crashes on UTF-8.</strong> Windows&nbsp;7's console dies when a
   process switches it to code page 65001. The launcher applies a code-page, font and
@@ -111,14 +109,13 @@ including how each fix was verified.</p>
   <code>WaitOnAddress</code>/<code>WakeByAddress*</code>, <code>ProcessPrng</code>,
   <code>GetSystemTimePreciseAsFileTime</code> and a few WinRT and user-environment calls
   that Win7 doesn't have. I wrote small shim DLLs (C sources in <code>shims\</code>) that
-  implement them from Win7 primitives and forward everything else to the real
-  system libraries.</li>
+  implement them from Win7 primitives and forward the rest to the real system libraries.</li>
   <li><strong>A shim can lose by name.</strong> A shim named like a system DLL loses to a
   copy that's already loaded in the process. On my test box, Avast's injected
-  <code>snxhk.dll</code> had preloaded a module with the same name as my <code>synch</code>
+  <code>snxhk.dll</code> had loaded a module with the same name as my <code>synch</code>
   shim before Python even started, so the loader never looked in the shim folder.
-  The fix was to rename the shims to unique names (byte-length-matched so the patched
-  import tables stay valid) and patch imports to match.</li>
+  I renamed the shims to unique names (byte-length-matched, so the patched import
+  tables stay valid) and patched the imports to match.</li>
   <li><strong>Loader search flags.</strong> <code>LoadLibraryExW</code> with the
   <code>LOAD_LIBRARY_SEARCH_*</code> flags fails for every module on a stock Win7 box
   without KB2533623. CPython falls back to an older search mode, which is what lets the
@@ -133,17 +130,17 @@ including how each fix was verified.</p>
 <h2>Where it stands</h2>
 <p>Verified on a real Win7 SP1 x64 machine: chat round-trip, terminal, file operations,
 code search, browser automation, and computer use all work. The setup wizard's
-text layout is still ugly on the Win7 console — that's the next thing I want to fix.
+text layout is still poor on the Win7 console — that's the next thing I want to fix.
 It also runs on Windows 8/10/11 (the Win7 fixes are gated to OS ≤ 6.1 and are no-ops
-elsewhere), which is handy for testing without a vintage machine around.</p>
+elsewhere), which is handy for testing when there's no vintage machine around.</p>
 
 <div class="warn">
-  <strong>Please read this before running it.</strong> Windows&nbsp;7 is end-of-life and
-  gets no security updates. You'd be running an AI agent with full tool access on it,
-  with your API keys stored in the folder, on binary-patched runtimes nobody upstream
-  has reviewed, with an older Chromium fork for browsing. Treat it as an experiment:
-  run it on hardware or a VM whose compromise you can tolerate, and don't use the
-  bundled browser for daily browsing. MIT license, no warranty, use at your own risk.
+  <strong>Read this before running it.</strong> Windows&nbsp;7 is end-of-life and gets no
+  security updates. You'd be running an AI agent with full tool access on it, with your
+  API keys stored in the folder, on binary-patched runtimes nobody upstream has reviewed,
+  with an older Chromium fork for browsing. Treat it as an experiment: run it on hardware
+  or a VM whose compromise you can tolerate, and don't use the bundled browser for daily
+  browsing. MIT license, no warranty, use at your own risk.
 </div>
 
 <div class="note">
@@ -155,10 +152,9 @@ elsewhere), which is handy for testing without a vintage machine around.</p>
 </div>
 
 <hr>
-<p>If you try it on a machine of your own, I'd genuinely like to hear how it went,
-especially if something breaks — the issue tracker is open. And if you've solved a
-Win7 porting problem I haven't, the notes above are the kind of thing I'd love to
-compare.</p>
+<p>If you try it on a machine of your own, I'd like to hear how it went, especially if
+something breaks — the issue tracker is open. If you've solved a Win7 porting problem
+I haven't, I'd be interested in the notes too.</p>
 </main>
 
 <footer>
