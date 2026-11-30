@@ -3,261 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Run an AI agent on Windows 7 — Hermes Agent portable backport</title>
-<meta name="description" content="How to put a modern AI agent on a Windows 7 PC: one portable folder, no installer, no admin rights, no Linux. Runs on stock Win7 SP1 x64 — lab benches, CNC, POS, old laptops. Unofficial backport of Hermes Agent.">
+<title>hermes-win7 — running Hermes Agent on Windows 7</title>
+<meta name="description" content="A personal side project: a portable backport of Hermes Agent (NousResearch, MIT) that runs on stock Windows 7 SP1 x64. Notes on what broke and how it was fixed.">
 <link rel="canonical" href="https://gordonfu.github.io/hermes-win7/">
 <meta name="google-site-verification" content="nLaiaguntXvozOnHeDGTLdUjYBDJ8Ro28OQDe5XXvN4" />
-<meta property="og:title" content="Run an AI agent on Windows 7 — Hermes Agent portable backport">
-<meta property="og:description" content="A modern AI agent for the PC that can't leave Windows 7. One portable folder: unzip, double-click, done.">
+<meta property="og:title" content="hermes-win7 — running Hermes Agent on Windows 7">
+<meta property="og:description" content="A side project: getting a modern AI agent to run on stock Windows 7, and notes on what it took.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gordonfu.github.io/hermes-win7/">
 <meta property="og:image" content="https://gordonfu.github.io/hermes-win7/og-preview.svg">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Run an AI agent on Windows 7">
-<meta name="twitter:description" content="Portable Hermes Agent backport for stock Win7 SP1 x64. No installer, no admin rights.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23117ab8'/%3E%3Ctext x='32' y='42' font-family='Segoe UI,Arial' font-size='30' font-weight='700' fill='white' text-anchor='middle'%3EH7%3C/text%3E%3C/svg%3E">
 <style>
-  :root{
-    --bg:#ffffff; --fg:#1a2332; --muted:#5a6472; --accent:#117ab8; --accent-dark:#0c5e8f;
-    --card:#f2f6fa; --border:#d8e0e8; --warn-bg:#fff4e5; --warn-border:#e8a13d; --note-bg:#eef3f7;
-  }
+  :root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--accent:#117ab8;--border:#e4e8ec;--code-bg:#f3f5f7;--note-bg:#f6f8fa}
   @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#10161e; --fg:#dfe6ee; --muted:#93a0b0; --accent:#4db1ea; --accent-dark:#2e93c9;
-      --card:#182029; --border:#2a3542; --warn-bg:#2b2317; --warn-border:#a67a2e; --note-bg:#1a232e;
-    }
+    :root{--bg:#0d1117;--fg:#e1e6eb;--muted:#9aa4ae;--accent:#4db1ea;--border:#262d36;--code-bg:#181f27;--note-bg:#151c24}
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);
-    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-  .wrap{max-width:820px;margin:0 auto;padding:0 20px}
-  a{color:var(--accent)}
-  header{border-bottom:1px solid var(--border);padding:18px 0}
-  header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;
-    background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:15px}
-  .brand{font-weight:650;text-decoration:none;color:var(--fg)}
-  .badge{font-size:12px;border:1px solid var(--border);border-radius:99px;padding:2px 10px;color:var(--muted)}
-  .spacer{flex:1}
-  .gh{font-size:14px}
-  main{padding:44px 0 20px}
-  h1{font-size:32px;line-height:1.22;margin:0 0 18px}
-  .lede{font-size:18px;color:var(--muted);margin:0 0 26px}
-  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
-  .btn{display:inline-block;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px}
-  .btn-primary{background:var(--accent);color:#fff}
-  .btn-primary:hover{background:var(--accent-dark)}
-  .btn-ghost{border:1px solid var(--border);color:var(--fg)}
-  .btn-ghost:hover{border-color:var(--accent)}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:34px 0}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
-  .card h3{margin:0 0 6px;font-size:15px}
-  .card p{margin:0;font-size:14px;color:var(--muted)}
-  h2{font-size:22px;margin:42px 0 12px}
-  h3{font-size:17px;margin:22px 0 6px}
-  p{margin:10px 0}
-  ol,ul{padding-left:22px}
-  li{margin:6px 0}
-  code{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:14px;
-    font-family:Consolas,Menlo,monospace}
-  .warn{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:10px;padding:16px 18px;margin:30px 0}
-  .note{background:var(--note-bg);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:18px 0;
-    font-size:14.5px;color:var(--muted)}
-  .check{list-style:none;padding-left:0}
-  .check li{padding-left:26px;position:relative}
-  .check li::before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
-  .uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
-  .use{border-left:3px solid var(--accent);padding:6px 0 6px 14px}
-  .use strong{display:block;font-size:15px}
-  .use span{font-size:14px;color:var(--muted)}
-  details{border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin:10px 0;background:var(--card)}
-  details summary{cursor:pointer;font-weight:600;font-size:15px}
-  details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
-  details p a{color:var(--accent)}
-  footer{border-top:1px solid var(--border);margin-top:44px;padding:22px 0 40px;font-size:14px;color:var(--muted)}
-  footer a{margin-right:14px}
-  .jump{font-size:14px;color:var(--muted)}
-  .jump a{margin-right:12px}
+    font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:720px;margin:0 auto;padding:0 22px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{padding:40px 0 10px;border-bottom:1px solid var(--border)}
+  header small{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
+  header h1{margin:0;font-size:26px;font-weight:650;letter-spacing:-.01em}
+  header .meta{margin-top:10px;font-size:14px;color:var(--muted)}
+  header .meta a{margin-right:16px}
+  main{padding:30px 0 20px}
+  h2{font-size:19px;font-weight:650;margin:44px 0 10px}
+  p{margin:12px 0}
+  ul,ol{padding-left:22px}
+  li{margin:7px 0}
+  code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:1px 5px;
+    font:14px Consolas,Menlo,monospace}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;padding:12px 14px;overflow:auto;
+    font:13.5px/1.5 Consolas,Menlo,monospace;margin:14px 0}
+  pre code{border:0;background:none;padding:0;font-size:inherit}
+  .note{background:var(--note-bg);border:1px solid var(--border);border-radius:6px;padding:12px 16px;margin:20px 0;font-size:15px;color:var(--muted)}
+  .note strong{color:var(--fg)}
+  .warn{border-left:3px solid #d9a13b;padding:10px 16px;margin:22px 0;font-size:15px;background:var(--note-bg)}
+  footer{border-top:1px solid var(--border);margin-top:50px;padding:22px 0 50px;font-size:14px;color:var(--muted)}
+  footer a{margin-right:16px}
+  hr{border:0;border-top:1px solid var(--border);margin:36px 0}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
-  <div class="wrap">
-    <a class="logo" href="https://github.com/gordonfu/hermes-win7" aria-hidden="true">H7</a>
-    <a class="brand" href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>
-    <span class="badge">v0.1.0-beta.1</span>
-    <span class="spacer"></span>
-    <a class="gh" href="https://github.com/gordonfu/hermes-win7">GitHub ↗</a>
+  <small>side project · unofficial · beta</small>
+  <h1>Running Hermes Agent on Windows&nbsp;7</h1>
+  <div class="meta">
+    <a href="https://github.com/gordonfu/hermes-win7">source on GitHub</a>
+    <a href="https://github.com/gordonfu/hermes-win7/releases">releases</a>
+    <span>v0.1.0-beta.1 · updated Nov 2026</span>
   </div>
 </header>
+
 <main>
-  <div class="wrap">
-    <h1>Got an old PC that can't leave Windows&nbsp;7?<br>Put an AI agent on it.</h1>
-    <p class="lede">A lab bench whose instrument software only runs on it. A CNC controller. A
-    point-of-sale machine, the family laptop, a box the vendor locked to a 2009 driver. Those
-    machines are stuck in the past — but they don't have to sit there doing nothing. This
-    project runs a modern, open-source AI agent on stock Windows&nbsp;7, from one portable
-    folder, with no installer and no admin rights.</p>
+<p>I have a few machines that can't leave Windows&nbsp;7 — lab equipment whose vendor
+software only runs there, and a couple of old laptops that still work fine for what
+they do. At some point I wondered whether a modern AI agent would run on them, and
+the honest answer turned out to be "yes, but not without a fight." This page is about
+that fight. The result is <a href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>,
+a portable build of <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a>
+(MIT, by Nous Research) that runs on stock Win7 SP1 x64 from a single folder.</p>
 
-    <div class="cta">
-      <a class="btn btn-primary" href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">Download v0.1.0-beta.1</a>
-      <a class="btn btn-ghost" href="https://github.com/gordonfu/hermes-win7">View source on GitHub</a>
-    </div>
-    <p class="jump">Jump to: <a href="#what-is-it">What it is</a><a href="#quick-start">Quick start</a><a href="#use-cases">Use cases</a><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a></p>
+<p>I'm not selling anything. This is a spare-time project, shared in case someone
+else has a similar machine and wants to try it, or is porting something else to
+legacy Windows and wants notes. It's beta, it's unofficial, and Nous Research has
+nothing to do with it.</p>
 
-    <div class="cards">
-      <div class="card"><h3>Stock Windows 7 SP1 x64</h3>
-        <p>No Linux, no new PC, no touching the install. One Microsoft update (KB3063858) if the
-        box doesn't already have it. Also runs on Windows 8/10/11.</p></div>
-      <div class="card"><h3>Fully portable</h3>
-        <p>One folder with everything inside: Python, Node, Git, a Chromium-based browser, a
-        computer-use driver. Delete the folder and the machine is exactly as it was.</p></div>
-      <div class="card"><h3>Full agent capabilities</h3>
-        <p>Chat, terminal, file work, web browsing, and computer use — the agent can drive the
-        PC's own windows and keyboard. Works with any LLM provider.</p></div>
-    </div>
+<h2>What it is</h2>
+<p>Hermes Agent is an open-source agent that can chat, run shell commands, edit
+files, browse the web, and drive the mouse and keyboard. Upstream it targets
+modern Windows, macOS and Linux. This build makes it run on Windows&nbsp;7 by
+packaging Win7-compatible runtimes (Python 3.12, Node 20, PortableGit, ripgrep,
+a Chromium fork, a computer-use driver) into one folder and patching the places
+where the modern code assumes a newer OS.</p>
+<p>Nothing is installed. No registry changes, no admin rights, nothing written
+outside the folder. You unzip it, run <code>Start-Hermes.bat</code>, and that's it.
+Delete the folder and the machine is exactly as it was. The model itself runs
+wherever you point it — a cloud provider or a local server on your network — so
+the old machine only has to run the agent harness, not the LLM.</p>
 
-    <h2 id="what-is-it">What it is</h2>
-    <p>Hermes Agent is an open-source AI agent (built by Nous Research) that can chat, run
-    shell commands, edit files, browse the web, and operate the computer's mouse and keyboard.
-    Upstream, it targets modern Windows, macOS and Linux. This is an unofficial backport that
-    makes the same agent run on stock <strong>Windows&nbsp;7 SP1 x64</strong>, packaged as one
-    self-contained folder.</p>
-    <p>Everything the agent needs ships inside the folder: a Windows&nbsp;7-compatible Python
-    3.12, Node 20, PortableGit, ripgrep, a Chromium-based browser, and a computer-use driver.
-    Nothing is installed, no registry changes, no admin rights, nothing written outside the
-    folder. Copy it to a USB stick, plug it into the old machine, double-click, done.</p>
+<h2>Getting started</h2>
+<p>Grab the <a href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">beta
+release</a>, unzip it somewhere on the Win7 box, and run:</p>
+<pre><code>Start-Hermes.bat      interactive agent
+Hermes-Setup.bat      pick a provider and paste an API key
+Hermes-Doctor.bat     environment check if something misbehaves</code></pre>
+<p>The one prerequisite outside the folder is <a href="https://www.microsoft.com/en-us/download/details.aspx?id=49077">KB3063858</a>,
+a Microsoft update that provides the Universal C Runtime. Most machines updated after
+mid-2015 already have it; if <code>Start-Hermes.bat</code> starts, you have it. If you
+see <code>api-ms-win-crt-*.dll</code> errors, you don't.</p>
 
-    <h2 id="quick-start">Quick start</h2>
-    <ol>
-      <li>Download the <a href="https://github.com/gordonfu/hermes-win7/releases/tag/v0.1.0-beta.1">release</a>
-      and unzip it anywhere on the Windows&nbsp;7 machine.</li>
-      <li>If starting fails with <code>api-ms-win-crt-*.dll</code> errors, install
-      <a href="https://www.microsoft.com/en-us/download/details.aspx?id=49077">KB3063858</a>
-      (a regular Windows update for Windows&nbsp;7) and reboot.</li>
-      <li>Double-click <code>Start-Hermes.bat</code>, then <code>Hermes-Setup.bat</code> to pick
-      a model provider and paste an API key.</li>
-      <li>Talk to your agent. Run <code>Hermes-Doctor.bat</code> if anything misbehaves.</li>
-    </ol>
-    <div class="note">The agent needs internet access to reach a model provider (OpenAI,
-    Anthropic, OpenRouter, a local server, etc.). The old PC only needs to run the agent
-    itself — the model runs in the cloud or on your LAN.</div>
+<h2>What broke, and the fixes</h2>
+<p>This is the part that might be useful to someone porting other software. Each of
+these is documented with more detail in the repo's
+<a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">LIMITATIONS.txt</a>,
+including how each fix was verified.</p>
+<ul>
+  <li><strong>The console crashes on UTF-8.</strong> Windows&nbsp;7's console dies when a
+  process switches it to code page 65001. The launcher applies a code-page, font and
+  buffer-geometry fix before Python starts.</li>
+  <li><strong>Prebuilt wheels import Win8+ functions.</strong> The Python wheels hard-import
+  <code>WaitOnAddress</code>/<code>WakeByAddress*</code>, <code>ProcessPrng</code>,
+  <code>GetSystemTimePreciseAsFileTime</code> and a few WinRT and user-environment calls
+  that Win7 doesn't have. I wrote small shim DLLs (C sources in <code>shims\</code>) that
+  implement them from Win7 primitives and forward everything else to the real
+  system libraries.</li>
+  <li><strong>A shim can lose by name.</strong> A shim named like a system DLL loses to a
+  copy that's already loaded in the process. On my test box, Avast's injected
+  <code>snxhk.dll</code> had preloaded a module with the same name as my <code>synch</code>
+  shim before Python even started, so the loader never looked in the shim folder.
+  The fix was to rename the shims to unique names (byte-length-matched so the patched
+  import tables stay valid) and patch imports to match.</li>
+  <li><strong>Loader search flags.</strong> <code>LoadLibraryExW</code> with the
+  <code>LOAD_LIBRARY_SEARCH_*</code> flags fails for every module on a stock Win7 box
+  without KB2533623. CPython falls back to an older search mode, which is what lets the
+  renamed shims load from their own folder in the first place.</li>
+  <li><strong>No ConPTY.</strong> Win7 lacks the pseudo-console API the terminal tool
+  relies on, so there's a pipe-based fallback for driving the shell.</li>
+  <li><strong>Chrome won't run.</strong> The browser tool uses
+  <a href="https://github.com/win32ss/supermium">Supermium</a>, a Chromium fork for
+  legacy Windows. It needed no changes beyond pointing the tool at it.</li>
+</ul>
 
-    <h2 id="use-cases">Who is this for</h2>
-    <div class="uses">
-      <div class="use"><strong>Lab and test equipment</strong><span>Instrument PCs locked to Win7 by vendor software; give them a natural-language assistant without touching the install.</span></div>
-      <div class="use"><strong>CNC / PLC / industrial</strong><span>Controller PCs that can't be upgraded. The agent can read logs, draft G-code, and keep documentation next to the machine.</span></div>
-      <div class="use"><strong>Point-of-sale &amp; kiosk</strong><span>Legacy POS and kiosk boxes: ask questions about logs, inventory files, or the system without replacing anything.</span></div>
-      <div class="use"><strong>The old family laptop</strong><span>A 2009–2012 machine that still works fine. Turn it into a chat terminal, a home-server dashboard, or a first AI playground.</span></div>
-      <div class="use"><strong>Anyone curious about legacy ports</strong><span>Every compatibility battle — console code pages, DLL collisions, missing Win8+ APIs — is documented step by step.</span></div>
-    </div>
+<h2>Where it stands</h2>
+<p>Verified on a real Win7 SP1 x64 machine: chat round-trip, terminal, file operations,
+code search, browser automation, and computer use all work. The setup wizard's
+text layout is still ugly on the Win7 console — that's the next thing I want to fix.
+It also runs on Windows 8/10/11 (the Win7 fixes are gated to OS ≤ 6.1 and are no-ops
+elsewhere), which is handy for testing without a vintage machine around.</p>
 
-    <h2 id="how-it-works">How it works</h2>
-    <p>Modern software assumes Windows&nbsp;10+. Getting a 2026 AI agent to run on Windows&nbsp;7
-    meant solving several concrete problems, each documented in the repo's
-    <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">engineering log</a>:</p>
-    <ul>
-      <li><strong>Console code-page crash.</strong> Windows&nbsp;7's console crashes when a
-      process switches it to UTF-8 (code page 65001). The launcher applies a code-page,
-      font and buffer-geometry fix before Python starts.</li>
-      <li><strong>Missing Windows&nbsp;8+ APIs.</strong> The prebuilt Python wheels hard-import
-      functions Windows&nbsp;7 doesn't have — <code>WaitOnAddress</code>/<code>WakeByAddress*</code>,
-      <code>ProcessPrng</code>, <code>GetSystemTimePreciseAsFileTime</code>, WinRT and
-      user-environment calls. Small shim DLLs (sources in <code>shims\\</code>) implement them
-      from Windows&nbsp;7 primitives and forward everything else to the real system libraries.</li>
-      <li><strong>DLL name collisions.</strong> A shim named like a system DLL loses to a copy
-      that is already loaded in the process — on the test box, Avast's injected
-      <code>snxhk.dll</code> preloaded <code>synch</code> before Python even started, so the
-      loader never searched the shim directory. Shims are renamed byte-length-matched to unique
-      names, and imports patched to match.</li>
-      <li><strong>Loader search flags.</strong> <code>LoadLibraryExW</code> with the
-      <code>LOAD_LIBRARY_SEARCH_*</code> flags fails for every module on a stock Win7 box
-      (no KB2533623 update). CPython falls back to an older search mode, which is what makes
-      the renamed shims loadable from their own folder.</li>
-      <li><strong>No ConPTY.</strong> Windows&nbsp;7 lacks the pseudo-console API the agent's
-      terminal tool relies on. A pipe-based fallback drives the shell instead.</li>
-      <li><strong>Browser automation.</strong> Modern Chrome won't run on Win7; the backport
-      bundles <a href="https://github.com/win32ss/supermium">Supermium</a>, a Chromium fork for
-      legacy Windows, and points the agent's browser tool at it.</li>
-    </ul>
+<div class="warn">
+  <strong>Please read this before running it.</strong> Windows&nbsp;7 is end-of-life and
+  gets no security updates. You'd be running an AI agent with full tool access on it,
+  with your API keys stored in the folder, on binary-patched runtimes nobody upstream
+  has reviewed, with an older Chromium fork for browsing. Treat it as an experiment:
+  run it on hardware or a VM whose compromise you can tolerate, and don't use the
+  bundled browser for daily browsing. MIT license, no warranty, use at your own risk.
+</div>
 
-    <h2 id="faq">Frequently asked questions</h2>
-    <details open>
-      <summary>Can you really run an AI agent on Windows&nbsp;7 in 2026?</summary>
-      <p>Yes. The agent itself is just Python and Node, which still run on Windows&nbsp;7 with
-      the right builds. The heavy lifting (the LLM) runs on your provider's servers or on a
-      machine on your LAN; the Win7 box only runs the agent harness, terminal, file tools and
-      browser. This project packages all of that into one portable folder and patches the
-      handful of places where the modern code assumed a newer OS.</p>
-    </details>
-    <details>
-      <summary>Is it safe? Windows&nbsp;7 is end-of-life.</summary>
-      <p>Windows&nbsp;7 receives no security updates and this project runs an AI agent with full
-      tool access on it — so treat it as you would any experiment on an EOL OS: use it on
-      hardware (or a VM) whose compromise you can tolerate, keep it off untrusted networks
-      where possible, and don't use the bundled browser for daily browsing. The project is
-      beta, unofficial, and MIT-licensed with no warranty. See the warning box below.</p>
-    </details>
-    <details>
-      <summary>Does it modify the Windows&nbsp;7 machine?</summary>
-      <p>No. Everything lives in one folder. No installer, no registry changes, no services,
-      no admin rights. Delete the folder and the machine is exactly as it was. The only
-      prerequisite outside the folder is the Microsoft update KB3063858, which most machines
-      updated after mid-2015 already have.</p>
-    </details>
-    <details>
-      <summary>Which AI models / providers can I use?</summary>
-      <p>Any provider Hermes Agent supports upstream: OpenAI, Anthropic, OpenRouter, local
-      servers (Ollama, llama.cpp, vLLM) and more — configured in the setup wizard. Your API
-      keys are stored only in the folder (<code>data\.env</code>), never sent anywhere except
-      your chosen provider.</p>
-    </details>
-    <details>
-      <summary>Does the LLM run on the old PC itself?</summary>
-      <p>Not usually — a 2009-era machine can't hold a useful model. The agent connects to a
-      cloud provider or to a local model server on your network. Nothing stops you pointing it
-      at a tiny local model if you want to experiment, but the intended setup is a remote or
-      LAN model.</p>
-    </details>
-    <details>
-      <summary>What about Windows&nbsp;8, 10 or 11?</summary>
-      <p>It runs on those too. The Win7-specific fixes are gated to OS versions ≤ 6.1 and are
-      no-ops on newer systems, so the same folder works anywhere as a zero-install demo.</p>
-    </details>
-    <details>
-      <summary>Is this official? Who made it?</summary>
-      <p>No. It's an unofficial community backport of the MIT-licensed
-      <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> by Nous Research,
-      maintained as a spare-time project. It is not affiliated with, endorsed by, or supported
-      by Nous Research.</p>
-    </details>
+<div class="note">
+  <strong>Unofficial.</strong> Not affiliated with, endorsed by, or supported by Nous
+  Research. "Hermes" and "Hermes Agent" are their project names; this repo just
+  backports their MIT-licensed code (v2026.9.24, upstream v0.21.5). Third-party
+  components keep their own licenses — see the repo's
+  <a href="https://github.com/gordonfu/hermes-win7/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.
+</div>
 
-    <div class="warn">
-      <strong>⚠️ Use at your own risk.</strong> Windows&nbsp;7 is end-of-life and receives no
-      security updates. This backport runs an AI agent with full tool access on that OS, stores
-      your API keys in the tree, bundles binary-patched runtimes the upstream projects have not
-      reviewed, and ships an older Chromium fork for browser automation. Run it on hardware or a
-      VM whose compromise you can tolerate, and don't use the bundled browser for daily browsing.
-      The MIT license disclaims all warranties.
-    </div>
-
-    <div class="note">
-      Unofficial community backport — not affiliated with, endorsed by, or supported by
-      Nous&nbsp;Research. Based on the MIT-licensed
-      <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a>
-      (v2026.9.24, upstream v0.21.5). Every compatibility fix is documented in
-      <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">LIMITATIONS.txt</a>.
-    </div>
-  </div>
+<hr>
+<p>If you try it on a machine of your own, I'd genuinely like to hear how it went,
+especially if something breaks — the issue tracker is open. And if you've solved a
+Win7 porting problem I haven't, the notes above are the kind of thing I'd love to
+compare.</p>
 </main>
+
 <footer>
-  <div class="wrap">
-    <a href="https://github.com/gordonfu/hermes-win7">Repository</a>
-    <a href="https://github.com/gordonfu/hermes-win7/releases">Releases</a>
-    <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">Engineering log</a>
-    <a href="https://github.com/gordonfu/hermes-win7/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
-    <a href="https://github.com/gordonfu/hermes-win7/blob/main/LICENSE">MIT License</a>
-  </div>
+  <a href="https://github.com/gordonfu/hermes-win7">Repository</a>
+  <a href="https://github.com/gordonfu/hermes-win7/blob/main/LIMITATIONS.txt">Engineering notes</a>
+  <a href="https://github.com/gordonfu/hermes-win7/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a>
+  <a href="https://github.com/gordonfu/hermes-win7/blob/main/LICENSE">MIT License</a>
 </footer>
+</div>
 </body>
 </html>

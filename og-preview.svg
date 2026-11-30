@@ -1,19 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0c5e8f"/>
-      <stop offset="1" stop-color="#117ab8"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect x="60" y="60" width="88" height="88" rx="18" fill="#ffffff"/>
-  <text x="104" y="122" font-family="Segoe UI,Arial,sans-serif" font-size="44" font-weight="700" fill="#117ab8" text-anchor="middle">H7</text>
-  <text x="170" y="118" font-family="Segoe UI,Arial,sans-serif" font-size="40" font-weight="700" fill="#ffffff">hermes-win7</text>
-  <text x="60" y="270" font-family="Segoe UI,Arial,sans-serif" font-size="64" font-weight="700" fill="#ffffff">Got an old PC that can't</text>
-  <text x="60" y="345" font-family="Segoe UI,Arial,sans-serif" font-size="64" font-weight="700" fill="#ffffff">leave Windows 7?</text>
-  <text x="60" y="425" font-family="Segoe UI,Arial,sans-serif" font-size="34" fill="#cfe6f5">Put a modern AI agent on it. One portable folder,</text>
-  <text x="60" y="470" font-family="Segoe UI,Arial,sans-serif" font-size="34" fill="#cfe6f5">no installer, no admin rights, no Linux.</text>
-  <rect x="60" y="520" width="320" height="60" rx="12" fill="#ffffff"/>
-  <text x="220" y="560" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="600" fill="#0c5e8f" text-anchor="middle">Download v0.1.0-beta.1</text>
-  <text x="1180" y="590" font-family="Segoe UI,Arial,sans-serif" font-size="22" fill="#9fcae3" text-anchor="end">gordonfu.github.io/hermes-win7</text>
+  <rect width="1200" height="630" fill="#0d1117"/>
+  <rect x="60" y="60" width="88" height="88" rx="18" fill="#117ab8"/>
+  <text x="104" y="122" font-family="Segoe UI,Arial,sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle">H7</text>
+  <text x="170" y="118" font-family="Segoe UI,Arial,sans-serif" font-size="36" font-weight="600" fill="#e1e6eb">hermes-win7</text>
+  <text x="170" y="150" font-family="Segoe UI,Arial,sans-serif" font-size="20" fill="#9aa4ae">side project · unofficial · beta</text>
+  <text x="60" y="280" font-family="Segoe UI,Arial,sans-serif" font-size="58" font-weight="600" fill="#e1e6eb">Running Hermes Agent</text>
+  <text x="60" y="350" font-family="Segoe UI,Arial,sans-serif" font-size="58" font-weight="600" fill="#e1e6eb">on Windows 7</text>
+  <text x="60" y="430" font-family="Segoe UI,Arial,sans-serif" font-size="28" fill="#9aa4ae">A portable build for stock Win7 SP1 x64,</text>
+  <text x="60" y="470" font-family="Segoe UI,Arial,sans-serif" font-size="28" fill="#9aa4ae">and notes on what it took.</text>
+  <text x="1180" y="590" font-family="Segoe UI,Arial,sans-serif" font-size="20" fill="#6b7682" text-anchor="end">gordonfu.github.io/hermes-win7</text>
 </svg>
