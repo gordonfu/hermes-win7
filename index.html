@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hermes-win7 — running Hermes Agent on Windows 7</title>
+<title>hermes-win7: running Hermes Agent on Windows 7</title>
 <meta name="description" content="A side project: a portable build of Hermes Agent (NousResearch, MIT) that runs on stock Windows 7 SP1 x64, with notes on what needed fixing.">
 <link rel="canonical" href="https://gordonfu.github.io/hermes-win7/">
 <meta name="google-site-verification" content="nLaiaguntXvozOnHeDGTLdUjYBDJ8Ro28OQDe5XXvN4" />
-<meta property="og:title" content="hermes-win7 — running Hermes Agent on Windows 7">
+<meta property="og:title" content="hermes-win7: running Hermes Agent on Windows 7">
 <meta property="og:description" content="A side project: getting a modern AI agent to run on stock Windows 7, and notes on what it took.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gordonfu.github.io/hermes-win7/">
@@ -61,8 +61,8 @@
 </header>
 
 <main>
-<p>I have a few machines that can't move off Windows&nbsp;7 — lab equipment whose
-vendor software only runs there, and a couple of old laptops that still do what I
+<p>I have a few machines that can't move off Windows&nbsp;7. Some are lab equipment whose
+vendor software only runs there; a couple are old laptops that still do what I
 need them to. I wanted to see whether a current AI agent would run on them. It
 does, with some work. The result is <a href="https://github.com/gordonfu/hermes-win7">hermes-win7</a>,
 a portable build of <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a>
@@ -82,7 +82,7 @@ where the modern code assumes a newer OS.</p>
 <p>Nothing is installed. No registry changes, no admin rights, nothing written
 outside the folder. You unzip it, run <code>Start-Hermes.bat</code>, and that's it.
 Delete the folder and the machine is as it was. The model itself runs wherever
-you point it — a cloud provider or a local server on your network — so the old
+you point it (a cloud provider or a local server on your network), so the old
 machine only has to run the agent, not the LLM.</p>
 
 <h2>Getting started</h2>
@@ -128,11 +128,13 @@ including how each fix was checked.</p>
 </ul>
 
 <h2>Where it stands</h2>
-<p>Verified on a real Win7 SP1 x64 machine: chat round-trip, terminal, file operations,
-code search, browser automation, and computer use all work. The setup wizard's
-text layout is still poor on the Win7 console — that's the next thing I want to fix.
-It also runs on Windows 8/10/11 (the Win7 fixes are gated to OS ≤ 6.1 and are no-ops
-elsewhere), which is handy for testing when there's no vintage machine around.</p>
+<p>Tested on several real Win7 SP1 x64 machines: chat round-trip, terminal, file
+operations, code search, and browser automation all work. Computer use works on
+some Win7 PCs and not on others; I haven't tracked down the difference yet, so
+treat it as not reliable for now. The setup wizard's text layout is also still poor
+on the Win7 console. Both are on my list. It runs on Windows 8/10/11 as well (the
+Win7 fixes are gated to OS ≤ 6.1 and are no-ops elsewhere), which is handy for
+testing when there's no vintage machine around.</p>
 
 <div class="warn">
   <strong>Read this before running it.</strong> Windows&nbsp;7 is end-of-life and gets no
@@ -147,13 +149,13 @@ elsewhere), which is handy for testing when there's no vintage machine around.</
   <strong>Unofficial.</strong> Not affiliated with, endorsed by, or supported by Nous
   Research. "Hermes" and "Hermes Agent" are their project names; this repo just
   backports their MIT-licensed code (v2026.9.24, upstream v0.21.5). Third-party
-  components keep their own licenses — see the repo's
+  components keep their own licenses; see the repo's
   <a href="https://github.com/gordonfu/hermes-win7/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.
 </div>
 
 <hr>
 <p>If you try it on a machine of your own, I'd like to hear how it went, especially if
-something breaks — the issue tracker is open. If you've solved a Win7 porting problem
+something breaks; the issue tracker is open. If you've solved a Win7 porting problem
 I haven't, I'd be interested in the notes too.</p>
 </main>
 
