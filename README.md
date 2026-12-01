@@ -26,8 +26,7 @@ Win8+ APIs) is documented step by step in `LIMITATIONS.txt`.
 **Current release: v0.1.0-beta.1.** Beta quality: tested on several real Win7
 SP1 x64 machines, but expect rough edges. Known issue: computer use works on some
 Win7 PCs and not others (cause not yet found). Report issues with box-side
-diagnostics (Win7-Console-Check / Win7-DLL-Check output). Not ready for
-production use.
+diagnostics (Win7-Console-Check / Win7-DLL-Check output).
 Based on Hermes Agent v2026.9.24 (upstream v0.21.5, commit f97608f); see
 VERSION.txt for the exact pinned snapshot.
 
